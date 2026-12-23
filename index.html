@@ -3,14 +3,24 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>topic-graph</title>
-    <style>
-      body { margin: 0; }
-      topic-graph { height: 100vh; }
-    </style>
-    <script type="module" src="/src/index.js"></script>
+    <title>topic-graph: a 3D map of linked pages</title>
+    <meta name="description" content="Demo of topic-graph, a Web Component that draws a 3D map of linked pages, coloured by topic.">
+    <link rel="icon" href="icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/demo/demo.css">
+    <script type="module" src="/demo/demo.js"></script>
   </head>
   <body>
-    <topic-graph src="graph.json"></topic-graph>
+    <header>
+      <h1>topic-graph</h1>
+      <p>An invented notebook of 106 notes. Click a sphere to see its links, click it again to open it.</p>
+      <label>Language
+        <select id="lang"><option value="en">English</option><option value="it">Italiano</option></select>
+      </label>
+      <label>Theme
+        <select id="theme"><option value="">System</option><option value="light">Light</option><option value="dark">Dark</option></select>
+      </label>
+    </header>
+    <topic-graph src="graph.json" lang="en"></topic-graph>
+    <p id="toast" role="status" hidden></p>
   </body>
 </html>
