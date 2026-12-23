@@ -1,0 +1,113 @@
+:host {
+  --tg-background: #ffffff;
+  --tg-text: #374151;
+  --tg-text-strong: #111827;
+  --tg-muted: #5b6472;
+  --tg-border: #d5d9e0;
+  --tg-hover: #f1f3f6;
+  --tg-line: #9ca3af;
+  --tg-accent: #2563eb;
+  --tg-on-accent: #ffffff;
+  --tg-radius: 12px;
+
+  display: block;
+  position: relative;
+  height: 480px;
+  overflow: hidden;
+  background: var(--tg-background);
+  color: var(--tg-text);
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (prefers-color-scheme: dark) {
+  :host(:not([theme="light"])) {
+    --tg-background: #11151c;
+    --tg-text: #d3d8e0;
+    --tg-text-strong: #f5f7fa;
+    --tg-muted: #9aa4b2;
+    --tg-border: #333b48;
+    --tg-hover: #222936;
+    --tg-line: #7b8494;
+    --tg-accent: #6ea0ff;
+    --tg-on-accent: #0b1220;
+    color-scheme: dark;
+  }
+}
+
+:host([theme="dark"]) {
+  --tg-background: #11151c;
+  --tg-text: #d3d8e0;
+  --tg-text-strong: #f5f7fa;
+  --tg-muted: #9aa4b2;
+  --tg-border: #333b48;
+  --tg-hover: #222936;
+  --tg-line: #7b8494;
+  --tg-accent: #6ea0ff;
+  --tg-on-accent: #0b1220;
+  color-scheme: dark;
+}
+
+:host([theme="light"]) {
+  color-scheme: light;
+}
+
+:host([hidden]),
+[hidden] {
+  display: none !important;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+.root {
+  position: absolute;
+  inset: 0;
+  container-type: inline-size;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--tg-accent);
+  outline-offset: -3px;
+}
+
+.anchor {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  cursor: inherit;
+}
+
+.message {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--tg-muted);
+}

@@ -21,6 +21,7 @@ export default defineConfig(({ mode }) => {
     base: './',
     test: {
       environment: 'jsdom',
+      setupFiles: ['tests/setup.js'],
     },
   };
 });
