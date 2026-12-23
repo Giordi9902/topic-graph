@@ -406,7 +406,8 @@ svg {
   stroke-linejoin: round;
 }
 
-.toolbar [aria-expanded="true"] {
+.toolbar .control[aria-expanded="true"],
+.toolbar .control[aria-expanded="true"]:hover {
   border-color: var(--tg-accent);
   background: var(--tg-accent);
   color: var(--tg-on-accent);
@@ -421,6 +422,7 @@ svg {
   overscroll-behavior: contain;
   padding: 16px;
   border-radius: var(--tg-radius) var(--tg-radius) 0 0;
+  background: var(--tg-background); /* solid: it can open over the card */
 }
 
 .settings h3 {
