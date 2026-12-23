@@ -4,5 +4,6 @@ import { define } from './element.js';
 export { TopicGraph, define } from './element.js';
 export { GraphDataError, GraphModel } from './model.js';
 export { PALETTE } from './palette.js';
+export { registerLanguage } from './strings.js';
 
 define();

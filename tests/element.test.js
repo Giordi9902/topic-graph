@@ -111,3 +111,56 @@ describe('selecting and opening', () => {
     expect(selected.mock.calls.map(([e]) => e.detail.node?.title)).toEqual(['Plants', undefined]);
   });
 });
+
+describe('panels', () => {
+  const texts = (el, selector) => [...el.shadowRoot.querySelectorAll(selector)].map((n) => n.textContent);
+
+  it('shows the selected node with its links', () => {
+    const el = create();
+    expect($(el, '.card').hidden).toBe(true);
+    el.select(2);
+    expect($(el, '.card h2').textContent).toBe('Plants');
+    expect($(el, '.card .primary').getAttribute('href')).toBe('/plants');
+    expect(texts(el, '.card li')).toEqual(['Cells']);
+    $(el, '.card li button').click();
+    expect($(el, '.card h2').textContent).toBe('Cells');
+    el.select(3);
+    expect($(el, '.card .primary')).toBeNull();
+    expect($(el, '.card').textContent).toContain('No visible links');
+  });
+
+  it('hides topics from the legend, and with them the selection', () => {
+    const el = create();
+    el.select(1);
+    const [area, bio, geo] = el.shadowRoot.querySelectorAll('.legend .item');
+    bio.click();
+    expect([area, bio, geo].map((b) => b.getAttribute('aria-pressed'))).toEqual(['mixed', 'false', 'true']);
+    expect($(el, '.card').hidden).toBe(true);
+    area.click();
+    expect(area.getAttribute('aria-pressed')).toBe('false');
+    area.click();
+    expect(area.getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('searches and goes to the first result with Enter', () => {
+    const el = create();
+    const input = $(el, 'input[type=search]');
+    input.value = 'geo';
+    input.dispatchEvent(new Event('input'));
+    expect(texts(el, '.results li')).toEqual(['Rocks']);
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect($(el, '.card h2').textContent).toBe('Rocks');
+    expect($(el, '.results').hidden).toBe(true);
+    input.value = 'zzz';
+    input.dispatchEvent(new Event('input'));
+    expect(texts(el, '.results li')).toEqual(['Nothing found']);
+  });
+
+  it('never turns the data into HTML', () => {
+    const el = create({}, { nodes: [{ id: 1, title: '<img src=x>', topic: '<b>t</b>', url: 'javascript:alert(1)' }] });
+    el.select(1);
+    expect($(el, 'img, b')).toBeNull();
+    expect($(el, '.card h2').textContent).toBe('<img src=x>');
+    expect($(el, '.card .primary')).toBeNull();
+  });
+});

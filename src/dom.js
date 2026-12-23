@@ -16,3 +16,10 @@ export function h(tag, props = {}, ...children) {
   el.append(...children.filter((c) => c !== null && c !== undefined));
   return el;
 }
+
+/** Coloured dot of a topic. */
+export function dot(color) {
+  const el = h('span', { class: 'dot', 'aria-hidden': 'true' });
+  el.style.backgroundColor = color;
+  return el;
+}

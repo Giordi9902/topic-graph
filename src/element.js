@@ -2,13 +2,19 @@
  * <topic-graph>: the custom element. The data comes from the "src" attribute (JSON file), from a
  * <script type="application/json"> inside the element or from the "data" property.
  */
+import { createCard } from './card.js';
 import { h } from './dom.js';
 import { addInteraction } from './interaction.js';
+import { createLegend } from './legend.js';
 import { GraphDataError, GraphModel } from './model.js';
+import { createSearch } from './search.js';
 import { defaultSettings, validSettings } from './settings.js';
+import { stringsFor } from './strings.js';
 import css from './styles.css?inline';
 import { GraphView } from './view.js';
 
+const WIDE = 640; // same as in styles.css: from here on the panels stay beside the map
+const LEGEND_OPEN = 900; // wide enough to start with the legend open
 const DARK = '(prefers-color-scheme: dark)';
 const REDUCED_MOTION = '(prefers-reduced-motion: reduce)';
 
@@ -17,7 +23,7 @@ function matches(query) {
 }
 
 export class TopicGraph extends HTMLElement {
-  static observedAttributes = ['src', 'theme'];
+  static observedAttributes = ['src', 'theme', 'lang'];
 
   #data = null;
   #view = null;
@@ -68,6 +74,8 @@ export class TopicGraph extends HTMLElement {
     }
     if (name === 'theme') {
       this.refreshTheme();
+    } else if (name === 'lang' && this.#view) {
+      this.#mount();
     } else if (name === 'src' && after !== null) {
       this.#download();
     }
@@ -149,8 +157,14 @@ export class TopicGraph extends HTMLElement {
     }
   }
 
+  /** Texts in the language of the element or of the page around it. */
+  get #strings() {
+    return stringsFor(this.closest('[lang]')?.getAttribute('lang'));
+  }
+
   #mount() {
     this.#unmount();
+    const strings = this.#strings;
     let model;
     try {
       model = new GraphModel(this.#data);
@@ -162,20 +176,58 @@ export class TopicGraph extends HTMLElement {
       throw error;
     }
     if (!model.nodes.length) {
-      this.#root.append(h('p', { class: 'message' }, 'Nothing to show yet.'));
+      this.#root.append(h('p', { class: 'message' }, strings.empty));
       return;
     }
-    model.topics.forEach((t) => { t.label = t.name ?? 'No topic'; });
+    model.topics.forEach((t) => { t.label = t.name ?? strings.noTopic; });
+    this.#build(model, strings);
+    this.#emit('graph-load', { nodes: model.nodes.length, edges: model.edges.length });
+  }
+
+  #build(model, strings) {
     const map = h('div', { class: 'map' });
-    this.#root.append(map);
-    this.#view = new GraphView(map, model, this.#settings, {
-      onSelect: (node) => this.#emit('node-select', { node: node?.data ?? null }),
+    const view = new GraphView(map, model, this.#settings, {
+      onSelect: (node) => {
+        card.show(node);
+        if (node && this.clientWidth < WIDE) {
+          legend.open(false); // it would cover the card
+        }
+        this.#emit('node-select', { node: node?.data ?? null });
+      },
       onOpen: (node) => this.#emit('node-open', { node: node.data }, true),
     });
+    const card = createCard(view, strings);
+    const search = createSearch(view, strings);
+    const legend = createLegend(view, strings, { onToggle: () => view.autoFit && view.fit() });
+    const { canvas } = view;
+    canvas.setAttribute('role', 'application');
+    canvas.setAttribute('aria-label', strings.map(model.nodes.length));
+    canvas.setAttribute('aria-describedby', 'help');
+
+    this.#root.append(
+      map,
+      h('div', { class: 'side' }, search.el, legend.toggle, legend.el),
+      card.el,
+      h('p', { id: 'help', class: 'visually-hidden' }, strings.help),
+    );
+    legend.open(this.clientWidth >= LEGEND_OPEN);
+    view.insets = () => insets(this.#root, legend.el, card.el);
+
+    this.#view = view;
     this.#mounted = new AbortController();
-    addInteraction(this.#view, this.#mounted.signal);
-    this.#view.start();
-    this.#emit('graph-load', { nodes: model.nodes.length, edges: model.edges.length });
+    const { signal } = this.#mounted;
+    addInteraction(view, signal);
+    document.addEventListener('pointerdown', (evt) => {
+      if (!evt.composedPath().includes(search.el)) {
+        search.dismiss();
+      }
+    }, { signal });
+    this.#root.addEventListener('keydown', (evt) => {
+      if (evt.key === 'Escape' && !search.dismiss() && view.selected) {
+        view.select(null);
+      }
+    }, { signal });
+    view.start();
   }
 
   #unmount() {
@@ -187,7 +239,7 @@ export class TopicGraph extends HTMLElement {
 
   #fail(error) {
     this.#unmount();
-    this.#root.append(h('p', { class: 'message', role: 'alert' }, `The map could not be loaded: ${error.message}`));
+    this.#root.append(h('p', { class: 'message', role: 'alert' }, this.#strings.failed(error.message)));
     this.#emit('graph-error', { error });
   }
 
@@ -195,6 +247,20 @@ export class TopicGraph extends HTMLElement {
   #emit(name, detail, cancelable = false) {
     return this.dispatchEvent(new CustomEvent(name, { detail, cancelable, bubbles: true, composed: true }));
   }
+}
+
+/** How much of the map the open panels cover on each side. */
+function insets(root, legend, card) {
+  const box = root.getBoundingClientRect();
+  const out = { left: 0, top: 0, right: 0, bottom: 0 };
+  if (box.width >= WIDE) {
+    out.right = card.hidden ? 56 : box.right - card.getBoundingClientRect().left;
+    out.left = legend.hidden ? 0 : legend.getBoundingClientRect().right - box.left;
+  } else {
+    out.top = 88; // search box and legend button
+    out.bottom = card.hidden ? 0 : box.bottom - card.getBoundingClientRect().top;
+  }
+  return out;
 }
 
 export function define(name = 'topic-graph') {
