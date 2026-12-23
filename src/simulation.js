@@ -3,6 +3,8 @@
  * are damped. Nodes repel each other, edges are springs, and every node is pulled towards the
  * centre and towards the middle of its own topic.
  */
+import { repelPairs } from './repulsion.js';
+
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const ALPHA_MIN = 0.002;
 const ALPHA_DECAY = 1 - ALPHA_MIN ** (1 / 300);
@@ -79,48 +81,8 @@ export class Simulation {
     this.#move();
   }
 
-  /** Every pair of nodes: repulsion, plus a push when two spheres overlap. */
   #repel() {
-    const { active } = this.model;
-    const charge = this.settings.repel * this.alpha;
-    const n = active.length;
-    for (let i = 0; i < n; i++) {
-      const A = active[i];
-      let ax = 0;
-      let ay = 0;
-      let az = 0;
-      for (let j = i + 1; j < n; j++) {
-        const B = active[j];
-        let dx = B.x - A.x;
-        let dy = B.y - A.y;
-        let dz = B.z - A.z;
-        let l = dx * dx + dy * dy + dz * dz;
-        if (l === 0) {
-          // Same spot: any direction will do, as long as it is always the same
-          dx = 1e-3 * ((i % 3) + 1);
-          dy = 1e-3 * ((j % 5) + 1);
-          l = dx * dx + dy * dy;
-        }
-        let w = charge / Math.max(l, 25);
-        const d = A.r + B.r + 6;
-        if (l < d * d) {
-          l = Math.sqrt(l);
-          w += ((d - l) / l) * 0.35;
-        }
-        dx *= w;
-        dy *= w;
-        dz *= w;
-        ax += dx;
-        ay += dy;
-        az += dz;
-        B.vx += dx;
-        B.vy += dy;
-        B.vz += dz;
-      }
-      A.vx -= ax;
-      A.vy -= ay;
-      A.vz -= az;
-    }
+    repelPairs(this.model.active, this.settings.repel * this.alpha);
   }
 
   /**
