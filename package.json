@@ -1,6 +1,6 @@
 {
   "name": "topic-graph",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Embeddable 3D map of linked pages, grouped and coloured by topic, without dependencies",
   "type": "module",
   "license": "MIT",

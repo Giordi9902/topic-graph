@@ -20,7 +20,8 @@ It comes from the [map of the articles](https://www.giorgiodifusco.it/blog/mappa
 - Light and dark theme, with colours you can change from CSS.
 - English and Italian, and you can register other languages.
 - With "reduce motion" on in the system, the map does not move by itself.
-- 17 kB gzipped.
+- Barnes–Hut approximation for the maps with many nodes.
+- 18 kB gzipped.
 
 ## Try it
 
@@ -135,10 +136,14 @@ the language before the map loads its data. With the classic script the function
 
 ## Limits
 
-The simulation compares every pair of nodes, so its cost grows with the square of their number.
-On a desktop PC one step takes about 2 ms with 500 nodes, 6 ms with 1,000 and 17 ms with 2,000, plus
-the time to draw them. Beyond a couple of thousand nodes it would need an approximation such as
-Barnes–Hut, which is not there yet.
+Up to 500 nodes the simulation compares every pair. From there on it uses the
+[Barnes–Hut algorithm](https://en.wikipedia.org/wiki/Barnes%E2%80%93Hut_simulation): the nodes go into an octree,
+and a distant group counts as a single node placed in its centre of mass. The forces differ from the exact
+ones by about 6%, while spheres that overlap are always compared one by one. The code is in
+[src/repulsion.js](src/repulsion.js).
+
+On a desktop PC one step takes about 0.7 ms with 500 nodes, 2 ms with 1,000, 5 ms with 2,000 and 15 ms with
+5,000, plus the time to draw them.
 
 ## License
 
