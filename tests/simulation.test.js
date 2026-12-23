@@ -61,6 +61,14 @@ describe('simulation', () => {
     expect(inside).toBeLessThan(outside * 0.7);
   });
 
+  it('settles a big graph too, always in the same way', () => {
+    const [a, b] = [graph(12, 60), graph(12, 60)];
+    expect(settle(start(a))).toBeLessThan(400);
+    settle(start(b));
+    expect(finite(a)).toBe(true);
+    expect(a.nodes.map((n) => n.x)).toEqual(b.nodes.map((n) => n.x));
+  });
+
   it('separates nodes that start in the same spot', () => {
     const model = graph(1, 5);
     const sim = start(model);

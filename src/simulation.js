@@ -3,12 +3,13 @@
  * are damped. Nodes repel each other, edges are springs, and every node is pulled towards the
  * centre and towards the middle of its own topic.
  */
-import { repelPairs } from './repulsion.js';
+import { Octree, repelPairs } from './repulsion.js';
 
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 const ALPHA_MIN = 0.002;
 const ALPHA_DECAY = 1 - ALPHA_MIN ** (1 / 300);
 const VELOCITY_DECAY = 0.4;
+const TREE_FROM = 500; // with fewer nodes comparing all the pairs takes less than a millisecond
 
 /** Point i of n spread evenly over a sphere of radius 1 (Fibonacci spiral). */
 export function onSphere(i, n) {
@@ -18,6 +19,8 @@ export function onSphere(i, n) {
 }
 
 export class Simulation {
+  #octree = new Octree();
+
   constructor(model, settings) {
     this.model = model;
     this.settings = settings;
@@ -82,7 +85,13 @@ export class Simulation {
   }
 
   #repel() {
-    repelPairs(this.model.active, this.settings.repel * this.alpha);
+    const { active } = this.model;
+    const charge = this.settings.repel * this.alpha;
+    if (active.length < TREE_FROM) {
+      repelPairs(active, charge);
+    } else {
+      this.#octree.repel(active, charge);
+    }
   }
 
   /**
