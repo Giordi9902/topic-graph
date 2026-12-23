@@ -41,7 +41,49 @@ const en = {
   },
 };
 
-const LANGUAGES = new Map([['en', en]]);
+const it = {
+  map: (n) => `Mappa 3D di ${n} elementi e dei collegamenti tra loro`,
+  help: 'Le frecce ruotano la mappa, con Maiusc la spostano. Più e meno cambiano lo zoom. Pag giù e Pag su passano da un elemento all’altro, Invio lo apre.',
+  empty: 'Per ora non c’è nulla da mostrare.',
+  failed: (reason) => `Impossibile caricare la mappa: ${reason}`,
+  noTopic: 'Senza argomento',
+  search: 'Cerca…',
+  searchLabel: 'Cerca nella mappa',
+  noResults: 'Nessun risultato',
+  topics: (n) => (n === 1 ? '1 argomento' : `${n} argomenti`),
+  showAll: 'Mostra tutti',
+  hideAll: 'Nascondi tutti',
+  open: 'Apri',
+  close: 'Chiudi',
+  links: (n) => (n === 0 ? 'Nessun collegamento visibile' : n === 1 ? '1 collegamento' : `${n} collegamenti`),
+  fullscreen: 'Schermo intero',
+  exitFullscreen: 'Esci dallo schermo intero',
+  startRotation: 'Avvia la rotazione',
+  stopRotation: 'Ferma la rotazione',
+  zoomIn: 'Ingrandisci',
+  zoomOut: 'Riduci',
+  fit: 'Inquadra tutta la mappa',
+  settings: 'Impostazioni',
+  show: 'Mostra',
+  look: 'Aspetto',
+  forces: 'Forze',
+  shuffle: 'Riorganizza',
+  reset: 'Valori iniziali',
+  setting: {
+    implicit: 'Collegamenti impliciti',
+    orphans: 'Elementi senza collegamenti',
+    animate: 'Animazione',
+    nodeSize: 'Dimensione delle sfere',
+    labels: 'Zoom necessario per vedere i titoli',
+    gravity: 'Attrazione verso il centro',
+    repel: 'Repulsione tra gli elementi',
+    linkStrength: 'Forza dei collegamenti',
+    linkDistance: 'Lunghezza dei collegamenti',
+    cluster: 'Raggruppa per argomento',
+  },
+};
+
+const LANGUAGES = new Map([['en', en], ['it', it]]);
 
 /** Adds a language, or changes some texts of an existing one. Missing texts stay in English. */
 export function registerLanguage(code, strings) {
