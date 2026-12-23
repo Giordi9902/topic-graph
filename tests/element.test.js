@@ -80,6 +80,37 @@ describe('settings', () => {
     expect(el.settings).toMatchObject({ repel: 100, gravity: 0.12 });
     expect(el.settings).not.toHaveProperty('nope');
   });
+
+  it('keeps the panel and the property in step', () => {
+    const el = create();
+    const repel = [...el.shadowRoot.querySelectorAll('.range')].find((l) => l.textContent.includes('Repulsion')).querySelector('input');
+    el.settings = { repel: 500 };
+    expect(repel.value).toBe('500');
+    repel.value = 40;
+    repel.dispatchEvent(new Event('input'));
+    expect(el.settings.repel).toBe(40);
+  });
+
+  it('remembers them only with "storage-key"', () => {
+    localStorage.clear();
+    create().settings = { repel: 200 };
+    expect(localStorage).toHaveLength(0);
+    create({ 'storage-key': 'map' }).settings = { repel: 200 };
+    expect(create({ 'storage-key': 'map' }).settings.repel).toBe(200);
+    localStorage.setItem('map', 'not json');
+    expect(create({ 'storage-key': 'map' }).settings.repel).toBe(320);
+  });
+
+  it('starts and stops the rotation', () => {
+    const el = create();
+    const button = $(el, '[aria-label="Stop the rotation"]');
+    button.click();
+    expect(el.settings.rotate).toBe(false);
+    expect(button.getAttribute('aria-label')).toBe('Start the rotation');
+    el.settings = { animate: false };
+    button.click();
+    expect(el.settings).toMatchObject({ rotate: true, animate: true });
+  });
 });
 
 describe('selecting and opening', () => {
@@ -162,5 +193,27 @@ describe('panels', () => {
     expect($(el, 'img, b')).toBeNull();
     expect($(el, '.card h2').textContent).toBe('<img src=x>');
     expect($(el, '.card .primary')).toBeNull();
+  });
+});
+
+describe('full screen', () => {
+  const escape = () => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+  it('blocks the scrolling of the page and gives it back', () => {
+    const el = create();
+    document.documentElement.style.overflow = 'clip';
+    $(el, '[aria-label="Full screen"]').click();
+    expect(el.hasAttribute('fullscreen')).toBe(true);
+    expect(document.documentElement.style.overflow).toBe('hidden');
+    el.select(1);
+    escape(); // closes the card first
+    expect([$(el, '.card').hidden, el.fullscreen]).toEqual([true, true]);
+    escape();
+    expect(el.fullscreen).toBe(false);
+    expect(document.documentElement.style.overflow).toBe('clip');
+    el.fullscreen = true;
+    el.remove();
+    expect(document.documentElement.style.overflow).toBe('clip');
+    document.documentElement.style.overflow = '';
   });
 });

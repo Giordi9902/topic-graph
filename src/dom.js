@@ -23,3 +23,16 @@ export function dot(color) {
   el.style.backgroundColor = color;
   return el;
 }
+
+/** Line icon on a 24 × 24 grid, from the "d" of its paths. */
+export function icon(paths) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  paths.forEach((d) => {
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    path.setAttribute('d', d);
+    svg.append(path);
+  });
+  return svg;
+}

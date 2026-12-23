@@ -53,6 +53,19 @@
   color-scheme: light;
 }
 
+:host([fullscreen]) {
+  position: fixed !important;
+  z-index: 2147483000;
+  inset: 0 !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+
 :host([hidden]),
 [hidden] {
   display: none !important;
@@ -115,6 +128,7 @@
 /* ── Panels ── */
 
 h2,
+h3,
 p,
 ul {
   margin: 0;
@@ -320,6 +334,13 @@ button.control:hover,
   gap: 12px;
 }
 
+.settings h2 {
+  align-self: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tg-text-strong);
+}
+
 .card h2 {
   margin-top: 4px;
   font-size: 14px;
@@ -348,6 +369,102 @@ button.control:hover,
   filter: brightness(1.08);
 }
 
+.toolbar {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  margin-top: 6px;
+}
+
+.group button + button {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+  border-top: 0;
+}
+
+.group button:not(:last-child) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.toolbar [aria-expanded="true"] {
+  border-color: var(--tg-accent);
+  background: var(--tg-accent);
+  color: var(--tg-on-accent);
+}
+
+.settings {
+  position: absolute;
+  z-index: 4;
+  inset: auto 0 0;
+  max-height: 55%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px;
+  border-radius: var(--tg-radius) var(--tg-radius) 0 0;
+}
+
+.settings h3 {
+  margin: 16px 0 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--tg-muted);
+}
+
+.settings label {
+  margin-bottom: 8px;
+}
+
+.settings .row {
+  margin-top: 16px;
+}
+
+.settings .row > button {
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.range {
+  display: block;
+  font-size: 12px;
+}
+
+.range input {
+  display: block;
+  width: 100%;
+  margin: 4px 0 0;
+}
+
+input[type="checkbox"],
+input[type="range"] {
+  accent-color: var(--tg-accent);
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -367,5 +484,12 @@ button.control:hover,
     right: 64px;
     width: 320px;
     max-height: 60%;
+  }
+
+  .settings {
+    inset: 12px 64px auto auto;
+    width: 288px;
+    max-height: calc(100% - 24px);
+    border-radius: var(--tg-radius);
   }
 }

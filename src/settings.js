@@ -22,3 +22,18 @@ export function validSettings(changes) {
     key in known && typeof value === typeof known[key] && !Number.isNaN(value)
   )));
 }
+
+/** Settings saved by a previous visit; storage may be missing or blocked. */
+export function loadSettings(key) {
+  try {
+    return validSettings(JSON.parse(localStorage.getItem(key)));
+  } catch {
+    return {};
+  }
+}
+
+export function saveSettings(key, settings) {
+  try {
+    localStorage.setItem(key, JSON.stringify(settings));
+  } catch { /* they last until the page is closed */ }
+}

@@ -8,9 +8,11 @@ import { addInteraction } from './interaction.js';
 import { createLegend } from './legend.js';
 import { GraphDataError, GraphModel } from './model.js';
 import { createSearch } from './search.js';
-import { defaultSettings, validSettings } from './settings.js';
+import { createSettingsPanel } from './settings-panel.js';
+import { defaultSettings, loadSettings, saveSettings, validSettings } from './settings.js';
 import { stringsFor } from './strings.js';
 import css from './styles.css?inline';
+import { createToolbar } from './toolbar.js';
 import { GraphView } from './view.js';
 
 const WIDE = 640; // same as in styles.css: from here on the panels stay beside the map
@@ -23,7 +25,7 @@ function matches(query) {
 }
 
 export class TopicGraph extends HTMLElement {
-  static observedAttributes = ['src', 'theme', 'lang'];
+  static observedAttributes = ['src', 'theme', 'lang', 'fullscreen'];
 
   #data = null;
   #view = null;
@@ -32,6 +34,8 @@ export class TopicGraph extends HTMLElement {
   #life = null; // AbortController of the listeners outside the element
   #mounted = null; // AbortController of the listeners of the current map
   #root = h('div', { class: 'root' });
+  #syncControls = () => {}; // replaced while there is a map
+  #pageOverflow = null; // of the page, while the map covers it
 
   constructor() {
     super();
@@ -50,6 +54,10 @@ export class TopicGraph extends HTMLElement {
     this.#life = new AbortController();
     const { signal } = this.#life;
     window.matchMedia?.(DARK).addEventListener('change', () => this.refreshTheme(), { signal });
+    if (this.hasAttribute('storage-key')) {
+      Object.assign(this.#settings, loadSettings(this.getAttribute('storage-key')));
+    }
+    this.#lockPage(this.hasAttribute('fullscreen'));
     if (this.#data) {
       this.#mount();
     } else if (this.hasAttribute('src')) {
@@ -65,6 +73,7 @@ export class TopicGraph extends HTMLElement {
   disconnectedCallback() {
     this.#life?.abort();
     this.#request?.abort();
+    this.#lockPage(false);
     this.#unmount();
   }
 
@@ -74,6 +83,9 @@ export class TopicGraph extends HTMLElement {
     }
     if (name === 'theme') {
       this.refreshTheme();
+    } else if (name === 'fullscreen') {
+      this.#lockPage(after !== null);
+      this.#syncControls();
     } else if (name === 'lang' && this.#view) {
       this.#mount();
     } else if (name === 'src' && after !== null) {
@@ -106,6 +118,19 @@ export class TopicGraph extends HTMLElement {
     } else {
       Object.assign(this.#settings, valid);
     }
+    if (this.hasAttribute('storage-key')) {
+      saveSettings(this.getAttribute('storage-key'), this.#settings);
+    }
+    this.#syncControls();
+  }
+
+  /** The map covers the whole window. */
+  get fullscreen() {
+    return this.hasAttribute('fullscreen');
+  }
+
+  set fullscreen(on) {
+    this.toggleAttribute('fullscreen', Boolean(on));
   }
 
   /** To call when the CSS variables change for reasons the element cannot see. */
@@ -124,6 +149,18 @@ export class TopicGraph extends HTMLElement {
   /** Frames the whole graph. */
   fit() {
     this.#view?.fit();
+  }
+
+  /** In full screen the page behind the map must not scroll. */
+  #lockPage(on) {
+    const { style } = document.documentElement;
+    if (on && this.#pageOverflow === null) {
+      this.#pageOverflow = style.overflow;
+      style.overflow = 'hidden';
+    } else if (!on && this.#pageOverflow !== null) {
+      style.overflow = this.#pageOverflow;
+      this.#pageOverflow = null;
+    }
   }
 
   #readInline() {
@@ -199,6 +236,33 @@ export class TopicGraph extends HTMLElement {
     const card = createCard(view, strings);
     const search = createSearch(view, strings);
     const legend = createLegend(view, strings, { onToggle: () => view.autoFit && view.fit() });
+    const settings = createSettingsPanel(view, strings, {
+      onChange: (changes) => { this.settings = changes; },
+      onClose: () => openSettings(false),
+      onReset: () => { this.settings = defaultSettings(matches(REDUCED_MOTION)); },
+    });
+    const toolbar = createToolbar(view, strings, {
+      onFullscreen: () => { this.fullscreen = !this.fullscreen; },
+      onSettings: () => openSettings(settings.el.hidden),
+      onRotate: () => {
+        const turning = view.settings.rotate && view.settings.animate;
+        // Whoever asks for the rotation wants it now, even if the animation was off
+        this.settings = turning ? { rotate: false } : { rotate: true, animate: true };
+        view.lastTouch = -Infinity;
+      },
+    });
+    const openSettings = (open) => {
+      settings.el.hidden = !open;
+      this.#syncControls();
+      if (view.autoFit) {
+        view.fit();
+      }
+    };
+    this.#syncControls = () => {
+      settings.sync();
+      toolbar.sync({ isFullscreen: this.fullscreen, settingsOpen: !settings.el.hidden });
+    };
+    this.#syncControls();
     const { canvas } = view;
     canvas.setAttribute('role', 'application');
     canvas.setAttribute('aria-label', strings.map(model.nodes.length));
@@ -207,11 +271,13 @@ export class TopicGraph extends HTMLElement {
     this.#root.append(
       map,
       h('div', { class: 'side' }, search.el, legend.toggle, legend.el),
+      toolbar.el,
+      settings.el,
       card.el,
       h('p', { id: 'help', class: 'visually-hidden' }, strings.help),
     );
     legend.open(this.clientWidth >= LEGEND_OPEN);
-    view.insets = () => insets(this.#root, legend.el, card.el);
+    view.insets = () => insets(this.#root, legend.el, [card.el, settings.el]);
 
     this.#view = view;
     this.#mounted = new AbortController();
@@ -222,9 +288,20 @@ export class TopicGraph extends HTMLElement {
         search.dismiss();
       }
     }, { signal });
-    this.#root.addEventListener('keydown', (evt) => {
-      if (evt.key === 'Escape' && !search.dismiss() && view.selected) {
+    // Escape closes one thing at a time. In full screen it works wherever the focus is
+    document.addEventListener('keydown', (evt) => {
+      if (evt.key !== 'Escape' || !(this.fullscreen || evt.composedPath().includes(this))) {
+        return;
+      }
+      if (search.dismiss()) {
+        return;
+      }
+      if (!settings.el.hidden) {
+        openSettings(false);
+      } else if (view.selected) {
         view.select(null);
+      } else {
+        this.fullscreen = false;
       }
     }, { signal });
     view.start();
@@ -232,6 +309,7 @@ export class TopicGraph extends HTMLElement {
 
   #unmount() {
     this.#mounted?.abort();
+    this.#syncControls = () => {};
     this.#view?.destroy();
     this.#view = null;
     this.#root.replaceChildren();
@@ -250,17 +328,23 @@ export class TopicGraph extends HTMLElement {
 }
 
 /** How much of the map the open panels cover on each side. */
-function insets(root, legend, card) {
+function insets(root, legend, others) {
   const box = root.getBoundingClientRect();
-  const out = { left: 0, top: 0, right: 0, bottom: 0 };
+  const open = others.filter((panel) => !panel.hidden).map((panel) => panel.getBoundingClientRect());
   if (box.width >= WIDE) {
-    out.right = card.hidden ? 56 : box.right - card.getBoundingClientRect().left;
-    out.left = legend.hidden ? 0 : legend.getBoundingClientRect().right - box.left;
-  } else {
-    out.top = 88; // search box and legend button
-    out.bottom = card.hidden ? 0 : box.bottom - card.getBoundingClientRect().top;
+    return {
+      top: 0,
+      bottom: 0,
+      left: legend.hidden ? 0 : legend.getBoundingClientRect().right - box.left,
+      right: Math.max(56, ...open.map((r) => box.right - r.left)), // at least the toolbar
+    };
   }
-  return out;
+  return {
+    top: 88, // search box and legend button
+    bottom: Math.max(0, ...open.map((r) => box.bottom - r.top)),
+    left: 0,
+    right: 0,
+  };
 }
 
 export function define(name = 'topic-graph') {
