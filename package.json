@@ -1,0 +1,28 @@
+{
+  "name": "topic-graph",
+  "version": "0.1.0",
+  "description": "Embeddable 3D map of linked pages, grouped and coloured by topic. No dependencies.",
+  "type": "module",
+  "license": "MIT",
+  "main": "./dist-lib/topic-graph.js",
+  "module": "./dist-lib/topic-graph.js",
+  "exports": {
+    ".": "./dist-lib/topic-graph.js"
+  },
+  "files": [
+    "dist-lib"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:lib": "vite build --mode lib",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "^30.1.3",
+    "vite": "^8.3.4",
+    "vitest": "^5.0.5"
+  }
+}
