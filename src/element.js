@@ -3,6 +3,7 @@
  * <script type="application/json"> inside the element or from the "data" property.
  */
 import { h } from './dom.js';
+import { addInteraction } from './interaction.js';
 import { GraphDataError, GraphModel } from './model.js';
 import { defaultSettings, validSettings } from './settings.js';
 import css from './styles.css?inline';
@@ -23,6 +24,7 @@ export class TopicGraph extends HTMLElement {
   #settings = defaultSettings(matches(REDUCED_MOTION));
   #request = null; // AbortController of the download in progress
   #life = null; // AbortController of the listeners outside the element
+  #mounted = null; // AbortController of the listeners of the current map
   #root = h('div', { class: 'root' });
 
   constructor() {
@@ -103,6 +105,14 @@ export class TopicGraph extends HTMLElement {
     this.#view?.refreshTheme();
   }
 
+  /** Selects the node with this id and brings it to the centre; null deselects. */
+  select(id) {
+    const node = this.#view?.model.byId.get(String(id));
+    if (id === null || node?.visible) {
+      this.#view?.select(node ?? null, { center: true });
+    }
+  }
+
   /** Frames the whole graph. */
   fit() {
     this.#view?.fit();
@@ -158,12 +168,18 @@ export class TopicGraph extends HTMLElement {
     model.topics.forEach((t) => { t.label = t.name ?? 'No topic'; });
     const map = h('div', { class: 'map' });
     this.#root.append(map);
-    this.#view = new GraphView(map, model, this.#settings);
+    this.#view = new GraphView(map, model, this.#settings, {
+      onSelect: (node) => this.#emit('node-select', { node: node?.data ?? null }),
+      onOpen: (node) => this.#emit('node-open', { node: node.data }, true),
+    });
+    this.#mounted = new AbortController();
+    addInteraction(this.#view, this.#mounted.signal);
     this.#view.start();
     this.#emit('graph-load', { nodes: model.nodes.length, edges: model.edges.length });
   }
 
   #unmount() {
+    this.#mounted?.abort();
     this.#view?.destroy();
     this.#view = null;
     this.#root.replaceChildren();

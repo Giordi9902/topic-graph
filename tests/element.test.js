@@ -81,3 +81,33 @@ describe('settings', () => {
     expect(el.settings).not.toHaveProperty('nope');
   });
 });
+
+describe('selecting and opening', () => {
+  const key = (el, name) => $(el, 'canvas').dispatchEvent(new KeyboardEvent('keydown', { key: name, cancelable: true }));
+
+  it('walks through the nodes with the keyboard and opens them', () => {
+    const el = create();
+    const selected = [];
+    el.addEventListener('node-select', (e) => selected.push(e.detail.node?.id ?? null));
+    key(el, 'PageDown');
+    key(el, 'PageDown');
+    key(el, 'PageUp');
+    key(el, 'PageUp');
+    expect(selected).toEqual([1, 2, 1, 3]);
+    const opened = vi.fn((e) => e.preventDefault());
+    el.addEventListener('node-open', opened);
+    key(el, 'Enter');
+    expect(opened.mock.calls[0][0].detail.node).toBe(DATA.nodes[2]);
+  });
+
+  it('selects by id, ignoring unknown ones', () => {
+    const el = create();
+    const selected = vi.fn();
+    el.addEventListener('node-select', selected);
+    el.select('nope');
+    expect(selected).not.toHaveBeenCalled();
+    el.select(2);
+    el.select(null);
+    expect(selected.mock.calls.map(([e]) => e.detail.node?.title)).toEqual(['Plants', undefined]);
+  });
+});
